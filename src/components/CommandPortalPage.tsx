@@ -54,7 +54,9 @@ import {
   Clock,
   MapPin,
   Plus,
-  CalendarCheck2
+  CalendarCheck2,
+  Database,
+  Sparkles
 } from 'lucide-react';
 
 interface Lead {
@@ -174,6 +176,55 @@ export const CommandPortalPage = ({ setCurrentPage }: { setCurrentPage: (p: any)
 
     return () => unsubscribe();
   }, [user]);
+
+  // Airtable Diagnostics states & triggering handler
+  const [airtableTestLoading, setAirtableTestLoading] = useState(false);
+  const [airtableTestResult, setAirtableTestResult] = useState<{
+    success: boolean;
+    savedLocally: boolean;
+    savedToAirtable: boolean;
+    airtableStatus: string;
+    airtableError?: string;
+    data?: any;
+  } | null>(null);
+
+  const runAirtableDiagnosticTest = async () => {
+    setAirtableTestLoading(true);
+    setAirtableTestResult(null);
+    try {
+      const response = await fetch('/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: "Diagnostics Automated Test",
+          email: "diag.agent@memorate.ai",
+          phone: "+44 7700 900077",
+          company: "Memorate Intelligence Lab",
+          source: "Command Portal Realtime Sandbox Dispatcher",
+          challenge: "Dynamic telemetry validation",
+          question: "Can we write records smoothly from our sandboxed container environment?",
+          role: "Principal Brand Intelligence Specialist",
+          sector: "Airtable Sync Verification",
+          notes: "End-to-end telemetry check.",
+          findSource: "Developer Sandbox"
+        })
+      });
+      const result = await response.json();
+      setAirtableTestResult(result);
+    } catch (err: any) {
+      setAirtableTestResult({
+        success: false,
+        savedLocally: false,
+        savedToAirtable: false,
+        airtableStatus: 'failed',
+        airtableError: err?.message || 'Failed connecting to sandbox API'
+      });
+    } finally {
+      setAirtableTestLoading(false);
+    }
+  };
 
   // Fetch recent Emails from Gmail if oauth token is loaded
   const handleLoadGmail = async (accessToken: string) => {
@@ -688,7 +739,7 @@ export const CommandPortalPage = ({ setCurrentPage }: { setCurrentPage: (p: any)
             <div className="bg-zinc-950 border border-white/5 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-4">
                 {user.photoURL ? (
-                  <img src={user.photoURL} alt="Sender profile" className="w-10 h-10 rounded-full border border-white/10" referrerPolicy="no-referrer" />
+                  <img src={user.photoURL} alt={`Memorate Authenticated Admin Operator Session Image - ${user.displayName || 'Authorized User'}`} className="w-10 h-10 rounded-full border border-white/10" referrerPolicy="no-referrer" />
                 ) : (
                   <div className="w-10 h-10 bg-acid-green/10 rounded-full flex items-center justify-center text-acid-green font-bold">
                     {user.displayName?.charAt(0) || user.email?.charAt(0).toUpperCase() || 'A'}
@@ -1019,6 +1070,115 @@ export const CommandPortalPage = ({ setCurrentPage }: { setCurrentPage: (p: any)
                     </form>
                   )}
                 </div>
+
+                {/* Airtable Diagnostics Card */}
+                <div className="bg-zinc-950 border border-white/5 rounded-2xl p-6 shadow-xl mt-6 space-y-4 text-left">
+                  <div className="flex items-center justify-between border-b border-white/5 pb-4">
+                    <div className="flex items-center gap-2.5">
+                      <Database className="w-4 h-4 text-acid-green" />
+                      <div>
+                        <h3 className="text-sm font-sans font-medium text-white">Airtable Integration Sandbox</h3>
+                        <p className="text-[9px] font-mono text-slate-500 uppercase">Interactive data sync portal</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
+                    Test your Airtable connection on demand. Clicking the button below generates a diagnostic packet and submits it through your active full-stack endpoint routes to your target table.
+                  </p>
+
+                  <button
+                    type="button"
+                    disabled={airtableTestLoading}
+                    onClick={runAirtableDiagnosticTest}
+                    className="w-full flex items-center justify-center gap-2 py-3 bg-white/5 hover:bg-white/10 text-[#AAFF00] border border-[#AAFF00]/25 hover:border-[#AAFF00]/40 font-bold uppercase text-[9px] font-mono tracking-widest rounded-lg transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {airtableTestLoading ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Sending Sandbox Packet...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Transmit Diagnostic Record</span>
+                      </>
+                    )}
+                  </button>
+
+                  {airtableTestResult && (
+                    <div className="p-4 bg-zinc-900 border border-white/5 rounded-xl space-y-3.5 animate-fade-in text-[11px] font-mono">
+                      
+                      {/* Connection and Sync Status Row */}
+                      <div className="flex items-center justify-between border-b border-white/5 pb-2">
+                        <span className="text-slate-500 text-[9px] uppercase tracking-wide">Sync Status</span>
+                        {airtableTestResult.savedToAirtable ? (
+                          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold text-acid-green bg-acid-green/10 border border-acid-green/15 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                            ● Successfully Synced
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold text-red-400 bg-red-400/10 border border-red-400/15 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                            ● Sync Failed
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Backend Result Fields */}
+                      <div className="space-y-1.5 text-xs text-left">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 text-[10px]">Persisted Locally:</span>
+                          <span className={airtableTestResult.savedLocally ? "text-acid-green font-bold" : "text-slate-500 font-bold"}>
+                            {airtableTestResult.savedLocally ? "Yes" : "No"}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 text-[10px]">Airtable Status:</span>
+                          <span className="text-slate-300 font-bold capitalize">{airtableTestResult.airtableStatus}</span>
+                        </div>
+                      </div>
+
+                      {/* Error State Details */}
+                      {airtableTestResult.airtableError && (
+                        <div className="bg-red-950/20 border border-red-500/20 text-red-300 p-2.5 rounded-md leading-relaxed text-[10px] text-left">
+                          <strong className="block mb-1 text-red-400 uppercase tracking-wide text-[9px]">Airtable Error Report:</strong>
+                          {airtableTestResult.airtableError}
+                        </div>
+                      )}
+
+                      {/* Success / Instructions Checklist */}
+                      {airtableTestResult.savedToAirtable ? (
+                        <div className="text-slate-400 leading-normal font-sans text-[10px] space-y-1 bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-left">
+                          <p className="text-white text-[10px] font-bold mb-1.5 flex items-center gap-1.5">
+                            <Check className="w-3.5 h-3.5 text-acid-green" /> 
+                            Verify In Your Airtable Base:
+                          </p>
+                          <ul className="list-disc pl-4 space-y-1">
+                            <li>Open Table: <code className="text-[#AAFF00] font-mono text-[9px]">Leads</code> (or configured table name).</li>
+                            <li>Check Fields: Look for <code className="text-slate-300 text-[9px]">Diagnostics Automated Test</code>.</li>
+                            <li>Standard Columns verified: <strong className="text-slate-300">Name, Email, Phone, Company, Source, Timestamp</strong>.</li>
+                            <li>Extended data payload successfully mapped!</li>
+                          </ul>
+                        </div>
+                      ) : (
+                        <div className="text-slate-400 leading-normal font-sans text-[10px] space-y-1.5 bg-white/[0.01] p-2.5 rounded-lg border border-white/5 text-left">
+                          <p className="text-white text-[10px] font-bold flex items-center gap-1.5 text-amber-400">
+                            ⚠ Setup Action Required:
+                          </p>
+                          <p className="leading-snug">
+                            To enable real-time Airtable sync, configure the following secrets inside your <strong className="text-slate-300">AI Studio Settings</strong>:
+                          </p>
+                          <ul className="list-disc pl-4 space-y-1 text-slate-500 text-[9px] font-mono">
+                            <li>AIRTABLE_PAT: "pat_..." (with records:write scope)</li>
+                            <li>AIRTABLE_BASE_ID: "app..."</li>
+                            <li>AIRTABLE_TABLE: "Leads"</li>
+                          </ul>
+                        </div>
+                      )}
+
+                    </div>
+                  )}
+                </div>
+
               </div>
 
             </div>

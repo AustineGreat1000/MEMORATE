@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import memorateLogo from './memorate_logo.png';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -7,6 +8,7 @@ import html2canvas from 'html2canvas';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
 import { CommandPortalPage } from './components/CommandPortalPage';
+import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { 
   ShieldCheck, 
   Cpu, 
@@ -159,17 +161,15 @@ const LeadForm = ({
       timestamp
     };
 
-    // Store in Firebase Firestore database in real-time
-    try {
-      await setDoc(doc(db, 'leads', leadId), leadPayload);
-    } catch (firestoreErr) {
+    // Store in Firebase Firestore database in real-time (non-blocking to prevent offline hangs)
+    setDoc(doc(db, 'leads', leadId), leadPayload).catch((firestoreErr) => {
       console.error('Firestore lead insertion failed:', firestoreErr);
       try {
         handleFirestoreError(firestoreErr, OperationType.CREATE, `leads/${leadId}`);
       } catch (decoratedErr) {
         // Log details and keep flow going
       }
-    }
+    });
 
     try {
       await fetch('/api/leads', {
@@ -223,7 +223,7 @@ const LeadForm = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className={`${compact ? 'grid grid-cols-1 gap-3.5' : 'grid md:grid-cols-3 gap-4'}`}>
             <div className="space-y-1">
               <label className="text-[8px] font-mono uppercase text-slate-500 tracking-widest pl-4">Full Name</label>
               <input 
@@ -259,7 +259,7 @@ const LeadForm = ({
             </div>
           </div>
           
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className={`${compact ? 'grid grid-cols-1 gap-3.5' : 'grid md:grid-cols-2 gap-4'}`}>
             <div className="space-y-1">
               <label className="text-[8px] font-mono uppercase text-slate-500 tracking-widest pl-4">Organisation Name</label>
               <input 
@@ -352,43 +352,44 @@ const ExitIntentPopup = () => {
   return (
     <AnimatePresence>
       {isVisible && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 sm:p-24 backdrop-blur-3xl bg-black/80">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 md:p-12 lg:p-24 backdrop-blur-3xl bg-black/80">
           <motion.div 
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="w-full max-w-2xl bg-zinc-950 border border-white/10 rounded-[2.5rem] shadow-[0_0_100px_rgba(0,0,0,1)] relative overflow-hidden"
+            className="w-full max-w-2xl bg-zinc-950 border border-white/10 rounded-[2rem] shadow-[0_0_100px_rgba(0,0,0,1)] relative overflow-hidden max-h-[90vh] overflow-y-auto"
           >
-            <div className="absolute top-8 right-8 z-20">
+            <div className="absolute top-6 right-6 z-20">
               <button 
                 onClick={() => setIsVisible(false)}
                 className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 hover:text-white transition-colors"
+                id="exit-popup-close-btn"
               >
                 ✕
               </button>
             </div>
 
             <div className="flex flex-col md:flex-row h-full">
-              <div className="md:w-5/12 bg-zinc-900 p-12 flex flex-col justify-between border-r border-white/5 overflow-hidden relative">
+              <div className="md:w-5/12 bg-zinc-900 p-8 md:p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-white/5 overflow-hidden relative">
                 <div className="relative z-10">
-                   <div className="text-[9px] font-mono text-acid-green uppercase tracking-[0.4em] mb-8">Exclusive Artifact</div>
-                   <h3 className="text-3xl font-display font-bold text-white mb-6 leading-tight">The Brand Memory Schematic</h3>
-                   <p className="text-sm text-slate-400 font-light leading-relaxed">
+                   <div className="text-[9px] font-mono text-acid-green uppercase tracking-[0.4em] mb-4 md:mb-8">Exclusive Artifact</div>
+                   <h3 className="text-2xl md:text-3xl font-display font-bold text-white mb-4 md:mb-6 leading-tight">The Brand Memory Schematic</h3>
+                   <p className="text-xs text-slate-400 font-light leading-relaxed">
                      A 40-page anatomical breakdown of brands that stay in the mind. Download the framework we use to build legendary mindshare.
                    </p>
                 </div>
-                <div className="relative z-10 pt-8 mt-8 border-t border-white/10">
+                <div className="relative z-10 pt-6 mt-6 border-t border-white/10">
                    <div className="flex -space-x-2">
                      {[1,2,3,4].map(i => (
-                       <div key={i} className="w-8 h-8 rounded-full border-2 border-zinc-900 bg-zinc-800 overflow-hidden">
-                         <img src={`https://i.pravatar.cc/100?u=${i}`} alt="User" />
+                       <div key={i} className="w-7 h-7 rounded-full border-2 border-zinc-900 bg-zinc-800 overflow-hidden">
+                         <img src={`https://i.pravatar.cc/100?u=${i}`} alt="Memorate Business and Brand Leader Community Member Profile" referrerPolicy="no-referrer" />
                        </div>
                      ))}
                    </div>
                    <p className="text-[8px] font-mono text-slate-500 mt-2 uppercase tracking-widest">+1,240 founders joined this week</p>
                 </div>
               </div>
-              <div className="md:w-7/12 p-12">
+              <div className="md:w-7/12 p-8 md:p-10">
                 <LeadForm 
                   compact 
                   bait
@@ -677,7 +678,7 @@ const CaseStudyCard = ({ title, results, label, category, image }: { title: stri
     className="group relative h-[500px] bg-zinc-950 border border-white/5 rounded-3xl overflow-hidden"
   >
     <div className="absolute inset-0 grayscale opacity-40 group-hover:opacity-60 group-hover:scale-105 transition-all duration-1000">
-      <img src={image} alt={title} className="w-full h-full object-cover" />
+      <img src={image} alt={`Memorate Success Story Case Study: ${title}`} className="w-full h-full object-cover" />
     </div>
     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
     
@@ -697,37 +698,54 @@ const CaseStudyCard = ({ title, results, label, category, image }: { title: stri
   </motion.div>
 );
 
-const SectionHeading = ({ eyebrow, title, subtitle, light = false, titleSize = "text-[39px] md:text-[87px]" }: { eyebrow: string; title: React.ReactNode; subtitle?: string; light?: boolean; titleSize?: string }) => (
-  <div className="mb-24">
-    <motion.div 
-      initial={{ opacity: 0, x: -10 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      className="flex items-center gap-3 mb-8"
-    >
-      <div className={`w-1.5 h-1.5 rounded-full ${light ? 'bg-white/40' : 'bg-accent'}`} />
-      <span className={`text-[12px] font-mono tracking-[0.3em] uppercase ${light ? 'text-white/40' : 'text-slate-500'}`}>
-        {eyebrow}
-      </span>
-    </motion.div>
-    <motion.h2 
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      className={`${titleSize} font-display font-medium mb-8 leading-[0.9] tracking-tighter text-white relative`}
-    >
-      <CreativeDoodle type="underline" className="bottom-0 left-0 w-full h-12 opacity-10" delay={0.5} />
-      {title}
-    </motion.h2>
-    {subtitle && (
-      <motion.p 
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        className="text-lg md:text-xl text-slate-400 max-w-xl leading-relaxed font-light"
+const SectionHeading = ({ 
+  eyebrow, 
+  title, 
+  subtitle, 
+  light = false, 
+  titleSize = "text-[39px] md:text-[87px]",
+  isMainHeading = false
+}: { 
+  eyebrow: string; 
+  title: React.ReactNode; 
+  subtitle?: string; 
+  light?: boolean; 
+  titleSize?: string;
+  isMainHeading?: boolean;
+}) => {
+  const HeadingTag = isMainHeading ? motion.h1 : motion.h2;
+  return (
+    <div className="mb-24">
+      <motion.div 
+        initial={{ opacity: 0, x: -10 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        className="flex items-center gap-3 mb-8"
       >
-        {subtitle}
-      </motion.p>
-    )}
-  </div>
-);
+        <div className={`w-1.5 h-1.5 rounded-full ${light ? 'bg-white/40' : 'bg-accent'}`} />
+        <span className={`text-[12px] font-mono tracking-[0.3em] uppercase ${light ? 'text-white/40' : 'text-slate-500'}`}>
+          {eyebrow}
+        </span>
+      </motion.div>
+      <HeadingTag 
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        className={`${titleSize} font-display font-medium mb-8 leading-[0.9] tracking-tighter text-white relative`}
+      >
+        <CreativeDoodle type="underline" className="bottom-0 left-0 w-full h-12 opacity-10" delay={0.5} />
+        {title}
+      </HeadingTag>
+      {subtitle && (
+        <motion.p 
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          className="text-lg md:text-xl text-slate-400 max-w-xl leading-relaxed font-light"
+        >
+          {subtitle}
+        </motion.p>
+      )}
+    </div>
+  );
+};
 
 const ValueCard = ({ title, desc, icon, color }: { title: string; desc: string; icon: React.ReactNode; color: string; key?: React.Key }) => (
   <motion.div 
@@ -808,7 +826,7 @@ const TestimonialsSection = () => {
               </div>
               
               <div className="flex items-center gap-4 border-t border-white/5 pt-8">
-                <img src={t.avatar} alt={t.name} className="w-14 h-14 rounded-full object-cover border-2 border-white/10 group-hover:border-acid-green/40 transition-colors" />
+                <img src={t.avatar} alt={`Memorate Client Testimonial Portrait: ${t.name} - ${t.role}`} className="w-14 h-14 rounded-full object-cover border-2 border-white/10 group-hover:border-acid-green/40 transition-colors" />
                 <div>
                   <div className="font-display font-bold text-white text-lg leading-tight">{t.name}</div>
                   <div className="text-sm text-slate-400">{t.role}</div>
@@ -878,7 +896,7 @@ const Navbar = ({ currentPage, setCurrentPage }: { currentPage: Page; setCurrent
 
   return (
     <nav className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 no-print ${
-      isScrolled ? 'py-3 border-b border-white/5 shadow-2.5xl backdrop-blur-xl bg-black/40' : 'bg-transparent py-7'
+      isScrolled ? 'py-3 border-b border-white/[0.08] bg-black/60 backdrop-blur-md backdrop-saturate-150 shadow-[0_4px_30px_rgba(0,0,0,0.4)]' : 'bg-transparent py-7'
     }`}>
       {/* Narrative Progress Line at the very top */}
       <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/5">
@@ -1230,14 +1248,13 @@ const BrandDiagnosticWidget = ({ setCurrentPage }: { setCurrentPage: (p: Page) =
       timestamp
     };
 
-    try {
-      await setDoc(doc(db, 'leads', leadId), leadPayload);
-    } catch (firestoreErr) {
+    // Store in Firebase Firestore database in real-time (non-blocking to prevent offline hangs)
+    setDoc(doc(db, 'leads', leadId), leadPayload).catch((firestoreErr) => {
       console.error('Firestore lead insertion failed:', firestoreErr);
       try {
         handleFirestoreError(firestoreErr, OperationType.CREATE, `leads/${leadId}`);
       } catch (err) {}
-    }
+    });
 
     try {
       await fetch('/api/leads', {
@@ -1595,11 +1612,11 @@ const HomePage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) => 
                     <span className="text-[9px] font-mono tracking-[0.4em] text-acid-green uppercase">Act II: The Integrated System</span>
                     <div className="h-[1px] w-6 bg-[#AAFF00]/20" />
                   </div>
-                  <h1 className="text-[26px] sm:text-[48px] md:text-[56px] lg:text-[62px] font-display font-bold leading-[1.1] tracking-tighter mb-12 relative block pb-4 text-balance px-4 md:px-8">
+                  <h2 className="text-[26px] sm:text-[48px] md:text-[56px] lg:text-[62px] font-display font-bold leading-[1.1] tracking-tighter mb-12 relative block pb-4 text-balance px-4 md:px-8">
                     Align your entire client path <br />
                     under a single, repeatable <br />
                     <span className="text-acid-green font-extrabold pb-2 inline-block">growth engine.</span>
-                  </h1>
+                  </h2>
                   <p className="text-base md:text-lg text-slate-400 max-w-4xl mx-auto mb-12 font-light leading-relaxed text-balance">
                     No scattered agencies, disconnected CRM sequences, or loose endpoints. From pristine positioning to automated nurture channels and sales pipeline operations, we deploy a unified company system.
                   </p>
@@ -1618,10 +1635,10 @@ const HomePage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) => 
                     <span className="text-[9px] font-mono tracking-[0.4em] text-gold-brand uppercase">Act III: The Unfair Moat</span>
                     <div className="h-[1px] w-6 bg-gold-brand/20" />
                   </div>
-                  <h1 className="text-[26px] sm:text-[44px] md:text-[52px] lg:text-[58px] font-display font-bold leading-[1.1] tracking-tighter mb-12 relative block pb-4 text-balance px-4 md:px-8">
+                  <h2 className="text-[26px] sm:text-[44px] md:text-[52px] lg:text-[58px] font-display font-bold leading-[1.1] tracking-tighter mb-12 relative block pb-4 text-balance px-4 md:px-8">
                     Build unprompted salience. <br />
                     And be <span className="text-acid-green font-extrabold pb-2 inline-block">remembered.</span>
-                  </h1>
+                  </h2>
                   <p className="text-base md:text-lg text-slate-400 max-w-4xl mx-auto mb-12 font-light leading-relaxed text-balance">
                     When the market encounters a specific problem, your brand should be their intuitive, primary choice. Category top-of-mind salience is the ultimate psychological moat that ensures long-term compounding growth.
                   </p>
@@ -1957,6 +1974,7 @@ const AboutPage = ({
           eyebrow="About Memorate" 
           title="We were built around one uncomfortable truth."
           subtitle="Most businesses are not forgettable because they are bad at what they do. They are forgettable because they lack the narrative salience required to dominate their category. Memorate was built to fix that."
+          isMainHeading={true}
         />
 
         {/* The Problem Section from Home */}
@@ -3050,6 +3068,7 @@ const OffersPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) =
           eyebrow="Solutions & Services" 
           title="What growth problem are you trying to solve?"
           subtitle="Memorate helps organisations solve the structural problems behind weak marketing performance: unclear positioning, inconsistent messaging, poor sales alignment, stretched internal teams, campaign inconsistency and a lack of commercial accountability."
+          isMainHeading={true}
         />
         <div className="mb-24 p-8 md:p-12 bg-zinc-950 border border-white/5 rounded-3xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-acid-green/5 blur-[120px] pointer-events-none" />
@@ -3465,7 +3484,7 @@ const InsightPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
 
   const handleNewsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newsEmail || !newsPhone) return;
+    if (!newsEmail) return;
     setNewsSubmitting(true);
     
     const leadId = "lead_" + Math.random().toString(36).substring(2, 11);
@@ -3474,17 +3493,16 @@ const InsightPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
       id: leadId,
       name: newsName || "Newsletter Subscriber",
       email: newsEmail,
-      phone: newsPhone,
+      phone: newsPhone || "Not specified",
       company: "Newsletter Subscription",
       source: "Memorate Perspective Newsletter Subscription",
       timestamp
     };
 
-    try {
-      await setDoc(doc(db, 'leads', leadId), leadPayload);
-    } catch (firestoreErr) {
+    // Store in Firebase Firestore database in real-time (non-blocking to prevent offline hangs)
+    setDoc(doc(db, 'leads', leadId), leadPayload).catch((firestoreErr) => {
       console.error('Firestore lead insertion failed:', firestoreErr);
-    }
+    });
 
     try {
       await fetch('/api/leads', {
@@ -3581,6 +3599,7 @@ const InsightPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
           title="Commercial thinking for the organizations building Africa's next century."
           titleSize="text-[31px] md:text-[79px]"
           subtitle="We write about brand strategy, the science of consumer memory, and what it actually takes to build a brand that lasts in the Nigerian and African market. Thinking that has been tested in real commercial environments."
+          isMainHeading={true}
         />
         
         <CreativeDoodle type="circle" className="-top-24 right-0 w-64 h-64 opacity-5" color="var(--color-accent)" delay={0.3} />
@@ -3646,9 +3665,8 @@ const InsightPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
                       className="px-6 py-4 bg-black/10 border border-black/20 focus:outline-none placeholder:text-black/40 text-black font-medium rounded-full text-sm" 
                     />
                     <input 
-                      required 
                       type="tel" 
-                      placeholder="Phone Number" 
+                      placeholder="Phone Number (Optional)" 
                       value={newsPhone} 
                       onChange={(e) => setNewsPhone(e.target.value)} 
                       className="px-6 py-4 bg-black/10 border border-black/20 focus:outline-none placeholder:text-black/40 text-black font-medium rounded-full text-sm" 
@@ -3763,11 +3781,10 @@ const ContactPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
       timestamp
     };
 
-    try {
-      await setDoc(doc(db, 'leads', leadId), leadPayload);
-    } catch (firestoreErr) {
+    // Store in Firebase Firestore database in real-time (non-blocking to prevent offline hangs)
+    setDoc(doc(db, 'leads', leadId), leadPayload).catch((firestoreErr) => {
       console.error('Firestore contact lead insertion failed:', firestoreErr);
-    }
+    });
 
     try {
       await fetch('/api/leads', {
@@ -3823,9 +3840,9 @@ const ContactPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
               Transmission Protocol
             </span>
           </div>
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-medium mb-6 leading-[1.05] tracking-tight text-white">
-            Let's talk about your brand.
-          </h2>
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-medium mb-6 leading-[1.05] tracking-tight text-white">
+            Let's talk about your business.
+          </h1>
           <p className="text-base md:text-lg text-slate-400 leading-relaxed font-light">
             Every Memorate engagement begins with an honest, specific dialogue. Tell us about your organisation, your challenge, and what you aim to build. We reply within 48 hours with a tailored perspective—never a generic sales response.
           </p>
@@ -3839,8 +3856,8 @@ const ContactPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span className="text-[9px] font-mono uppercase text-slate-500">Direct Email Link</span>
-              <a href="mailto:hello@memorate.ng" className="text-lg font-display font-bold text-white hover:text-acid-green transition-colors">
-                hello@memorate.ng
+              <a href="mailto:hello@memorate.org" className="text-lg font-display font-bold text-white hover:text-acid-green transition-colors">
+                hello@memorate.org
               </a>
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/5">
@@ -4080,7 +4097,214 @@ const ContactPage = ({ setCurrentPage }: { setCurrentPage: (p: Page) => void }) 
 };
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<Page>('home');
+  const [currentPage, setCurrentPage] = useState<Page>(() => {
+    const path = window.location.pathname;
+    if (path === '/about') return 'about';
+    if (path === '/offers') return 'offers';
+    if (path === '/insight') return 'insight';
+    if (path === '/contact') return 'contact';
+    if (path === '/portal') return 'portal';
+    return 'home';
+  });
+
+  useEffect(() => {
+    const paths: Record<Page, string> = {
+      home: '/',
+      about: '/about',
+      offers: '/offers',
+      insight: '/insight',
+      contact: '/contact',
+      portal: '/portal'
+    };
+    if (window.location.pathname !== paths[currentPage]) {
+      window.history.pushState(null, '', paths[currentPage]);
+    }
+  }, [currentPage]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path === '/about') setCurrentPage('about');
+      else if (path === '/offers') setCurrentPage('offers');
+      else if (path === '/insight') setCurrentPage('insight');
+      else if (path === '/contact') setCurrentPage('contact');
+      else if (path === '/portal') setCurrentPage('portal');
+      else setCurrentPage('home');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    const titles: Record<Page, string> = {
+      home: 'Memorate — Brand-to-Revenue Growth Company',
+      about: 'About | Memorate',
+      offers: 'Offers | Memorate',
+      insight: 'Insights | Memorate',
+      contact: 'Contact | Memorate',
+      portal: 'Command Portal | Memorate'
+    };
+    document.title = titles[currentPage] || 'Memorate';
+  }, [currentPage]);
+
+  useEffect(() => {
+    const descriptions: Record<Page, string> = {
+      home: 'Memorate is a brand-to-revenue growth company helping ambitious SMEs, premium schools and impact-driven organisations build stronger brands, accountable marketing systems and measurable growth engines.',
+      about: 'Learn how Memorate connects brand strategy, positioning, and marketing operations to measurable revenue growth for ambitious organizations.',
+      offers: 'Explore Memorate’s core growth offers: Marketing Revenue Audit, Memorate Boost, and the Managed Brand & Marketing Office to build measurable brand value.',
+      insight: 'Get strategic insights, reports, and playbooks on brand positioning, marketing operations, and lead generation from the Memorate team.',
+      contact: 'Get in touch with Memorate. Request an Executive Marketing Revenue Audit or a strategic Needs Assessment for your school, SME, or impact organization.',
+      portal: 'Command Portal for Memorate — Manage client campaigns, lead tracking, task synchronization, and growth engines in real-time.'
+    };
+
+    const keywords: Record<Page, string> = {
+      home: 'brand-to-revenue, marketing growth, Abuja marketing, brand strategy, Nigeria agency, school enrolment strategy, NGO communication, business revenue',
+      about: 'about Memorate, brand strategy Abuja, marketing operations, business growth Nigeria, brand value, brand growth engine',
+      offers: 'Marketing Revenue Audit, Memorate Boost, Managed Brand Office, outsourced marketing team Nigeria, fractional CMO, marketing retainer, lead generation',
+      insight: 'marketing blog, growth playbook, SME marketing playbook, school enrolment growth, NGO communications, content strategy',
+      contact: 'contact Memorate, hire marketing company Abuja, request marketing audit, book strategic consultation',
+      portal: 'Memorate portal, client dashboard, CRM automation, campaign reporting'
+    };
+
+    // Update or create Description Meta Tag
+    let descMeta = document.querySelector('meta[name="description"]');
+    if (!descMeta) {
+      descMeta = document.createElement('meta');
+      descMeta.setAttribute('name', 'description');
+      document.head.appendChild(descMeta);
+    }
+    descMeta.setAttribute('content', descriptions[currentPage] || '');
+
+    // Update or create Keywords Meta Tag
+    let keyMeta = document.querySelector('meta[name="keywords"]');
+    if (!keyMeta) {
+      keyMeta = document.createElement('meta');
+      keyMeta.setAttribute('name', 'keywords');
+      document.head.appendChild(keyMeta);
+    }
+    keyMeta.setAttribute('content', keywords[currentPage] || '');
+
+    // ----------------------------------------------------
+    // Dynamic Open Graph & Twitter Card Tag Updates
+    // ----------------------------------------------------
+    const pageTitles: Record<Page, string> = {
+      home: 'Memorate — Brand-to-Revenue Growth Company',
+      about: 'About Memorate — Connecting Brand Strategy to Revenue Growth',
+      offers: 'Growth Offers — Marketing Revenue Audit & Memorate Boost',
+      insight: 'Strategic Insights & Growth Playbooks | Memorate',
+      contact: 'Partner with Memorate — Request a Growth Needs Assessment',
+      portal: 'Command Portal — Secure Client Workspace'
+    };
+
+    const ogImages: Record<Page, string> = {
+      home: 'https://memorate.org/og-home.png',
+      about: 'https://memorate.org/og-about.png',
+      offers: 'https://memorate.org/og-offers.png',
+      insight: 'https://memorate.org/og-insight.png',
+      contact: 'https://memorate.org/og-contact.png',
+      portal: 'https://memorate.org/og-portal.png'
+    };
+
+    const ogUrls: Record<Page, string> = {
+      home: 'https://memorate.org/',
+      about: 'https://memorate.org/about',
+      offers: 'https://memorate.org/offers',
+      insight: 'https://memorate.org/insight',
+      contact: 'https://memorate.org/contact',
+      portal: 'https://memorate.org/portal'
+    };
+
+    const updateOrCreateMeta = (attributeName: string, attributeValue: string, contentValue: string, isProperty: boolean = false) => {
+      const selector = `meta[${isProperty ? 'property' : 'name'}="${attributeValue}"]`;
+      let metaEl = document.querySelector(selector);
+      if (!metaEl) {
+        metaEl = document.createElement('meta');
+        metaEl.setAttribute(isProperty ? 'property' : 'name', attributeValue);
+        document.head.appendChild(metaEl);
+      }
+      metaEl.setAttribute('content', contentValue);
+    };
+
+    // Set standard Open Graph tags
+    updateOrCreateMeta('property', 'og:type', 'website', true);
+    updateOrCreateMeta('property', 'og:title', pageTitles[currentPage] || 'Memorate', true);
+    updateOrCreateMeta('property', 'og:description', descriptions[currentPage] || '', true);
+    updateOrCreateMeta('property', 'og:image', ogImages[currentPage] || 'https://memorate.org/og-home.png', true);
+    updateOrCreateMeta('property', 'og:url', ogUrls[currentPage] || 'https://memorate.org/', true);
+
+    // Set standard Twitter Card tags
+    updateOrCreateMeta('name', 'twitter:card', 'summary_large_image', false);
+    updateOrCreateMeta('name', 'twitter:title', pageTitles[currentPage] || 'Memorate', false);
+    updateOrCreateMeta('name', 'twitter:description', descriptions[currentPage] || '', false);
+    updateOrCreateMeta('name', 'twitter:image', ogImages[currentPage] || 'https://memorate.org/og-home.png', false);
+
+    // ----------------------------------------------------
+    // Dynamic Canonical Link Management
+    // ----------------------------------------------------
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', ogUrls[currentPage] || 'https://memorate.org/');
+  }, [currentPage]);
+
+  useEffect(() => {
+    // Inject JSON-LD Structured Schema Data once on mount
+    const schemaData = {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": "https://memorate.org/#organization",
+      "name": "Memorate",
+      "alternateName": "Memorate Brand-to-Revenue Growth Company",
+      "url": "https://memorate.org",
+      "logo": {
+        "@type": "ImageObject",
+        "@id": "https://memorate.org/#logo",
+        "url": "https://memorate.org/memorate_logo.png",
+        "caption": "Memorate Logo"
+      },
+      "description": "Memorate is a brand-to-revenue growth company helping ambitious SMEs, premium schools and impact-driven organisations build stronger brands, accountable marketing systems and measurable growth engines.",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+234 (0) 800 MEMORATE",
+        "contactType": "customer service",
+        "email": "hello@memorate.org",
+        "areaServed": "NG",
+        "availableLanguage": ["English"]
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Abuja",
+        "addressRegion": "FCT",
+        "addressCountry": "NG",
+        "streetAddress": "Abuja HQ"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/company/memorate",
+        "https://twitter.com/memorategrowth"
+      ],
+      "knowsAbout": [
+        "Brand Strategy",
+        "Marketing Operations",
+        "Marketing Revenue Audit",
+        "School Enrolment Growth Strategy",
+        "NGO Communications",
+        "Lead Generation",
+        "Revenue Systems"
+      ]
+    };
+
+    let scriptTag = document.getElementById('memorate-jsonld') as HTMLScriptElement | null;
+    if (!scriptTag) {
+      scriptTag = document.createElement('script');
+      scriptTag.id = 'memorate-jsonld';
+      scriptTag.type = 'application/ld+json';
+      document.head.appendChild(scriptTag);
+    }
+    scriptTag.text = JSON.stringify(schemaData, null, 2);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4139,17 +4363,15 @@ export default function App() {
       timestamp
     };
 
-    // Store in Firebase Firestore database in real-time
-    try {
-      await setDoc(doc(db, 'leads', leadId), leadPayload);
-    } catch (firestoreErr) {
+    // Store in Firebase Firestore database in real-time (non-blocking to resist offline/retry hangs)
+    setDoc(doc(db, 'leads', leadId), leadPayload).catch((firestoreErr) => {
       console.error('Firestore lead insertion failed:', firestoreErr);
       try {
         handleFirestoreError(firestoreErr, OperationType.CREATE, `leads/${leadId}`);
       } catch (decoratedErr) {
         // Log gracefully
       }
-    }
+    });
 
     // Attempt full-stack server-side storage and Airtable dispatch
     try {
@@ -4343,7 +4565,7 @@ export default function App() {
         
         <!-- Footer Page 1 -->
         <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 12px; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: #94a3b8;">
-          <span>hello@memorate.ng  |  memorate.ng  |  Abuja, Nigeria</span>
+          <span>hello@memorate.org  |  memorate.org  |  Abuja, Nigeria</span>
           <span style="font-weight: 600;">Page 1 of 2</span>
         </div>
       </div>
@@ -4541,7 +4763,7 @@ export default function App() {
               Memorate Boost helps SMEs build clear brand strategy, stronger marketing operations, better sales alignment and scalable growth systems. Qualifying SMEs can begin with Stage 01 - a pro-bono Marketing Revenue Audit.
             </p>
             <div style="font-family: 'JetBrains Mono', monospace; font-size: 8px; font-weight: 750; text-transform: uppercase; margin-top: 1.5px;">
-              Request the audit: hello@memorate.ng | memorate.ng
+              Request the audit: hello@memorate.org | memorate.org
             </div>
           </div>
           
@@ -4549,7 +4771,7 @@ export default function App() {
         
         <!-- Footer Page 2 -->
         <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 12px; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: #94a3b8;">
-          <span>hello@memorate.ng  |  memorate.ng  |  Abuja, Nigeria</span>
+          <span>hello@memorate.org  |  memorate.org  |  Abuja, Nigeria</span>
           <span style="font-weight: 600;">Page 2 of 2</span>
         </div>
       </div>
@@ -4774,7 +4996,7 @@ export default function App() {
                 <h5 className="font-display font-bold mb-8 text-[8px] uppercase tracking-wider text-slate-700">Contact</h5>
                 <ul className="space-y-4 text-slate-400 text-sm font-light">
                   <li className="font-mono text-[8px] tracking-wider mb-2 opacity-20 uppercase">Abuja HQ</li>
-                  <li>hello@memorate.ng</li>
+                  <li>hello@memorate.org</li>
                   <li>+234 (0) 800 MEMORATE</li>
                   <li>
                     <button 
@@ -4790,7 +5012,7 @@ export default function App() {
             </div>
             
             <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between gap-6 text-[10px] font-mono text-slate-800 uppercase tracking-widest">
-              <span>Memorate © 2026. Build measurable growth. Be remembered. · Abuja, Nigeria · hello@memorate.ng</span>
+              <span>Memorate © 2026. Build measurable growth. Be remembered. · Abuja, Nigeria · hello@memorate.org</span>
               <div className="flex gap-8">
                 <button onClick={() => setCurrentPage('offers')} className="hover:text-acid-green transition-colors">Services</button>
                 <button onClick={() => setCurrentPage('insight')} className="hover:text-acid-green transition-colors">Insights</button>
@@ -4802,6 +5024,8 @@ export default function App() {
           </div>
         </footer>
       </main>
+
+      <WhatsAppWidget />
 
       {/* --- Print Layout --- */}
       <div className="hidden print:block p-12 text-black bg-white min-h-screen">

@@ -29,14 +29,17 @@ service cloud.firestore {
 
     // Lead Validation Helper
     function isValidLead(data) {
-      return data.keys().hasAll(['id', 'name', 'email']) &&
-             data.keys().size() <= 8 &&
+      return data.keys().hasAll(['id', 'name']) &&
+             data.keys().size() <= 15 &&
              data.id is string && data.id.size() <= 128 &&
              data.name is string && data.name.size() <= 200 &&
-             data.email is string && data.email.size() <= 256 &&
-             (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 256)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 100)) &&
              (!('company' in data) || (data.company is string && data.company.size() <= 256)) &&
-             (!('source' in data) || (data.source is string && data.source.size() <= 256)) &&
+             (!('industry' in data) || (data.industry is string && data.industry.size() <= 256)) &&
+             (!('challenge' in data) || (data.challenge is string && data.challenge.size() <= 1000)) &&
+             (!('question' in data) || (data.question is string && data.question.size() <= 1000)) &&
+             (!('source' in data) || (data.source is string && data.source.size() <= 512)) &&
              (!('timestamp' in data) || (data.timestamp is string && data.timestamp.size() <= 100));
     }
 
